@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lector de Texto</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4ff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header .icon {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: #1a1a2e;
+      font-weight: 800;
+    }
+
+    header p {
+      color: #555;
+      font-size: 1.05rem;
+      margin-top: 6px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 200px;
+      font-size: 1.25rem;
+      line-height: 1.7;
+      border: 2px solid #c5cff5;
+      border-radius: 14px;
+      padding: 16px;
+      resize: vertical;
+      outline: none;
+      color: #1a1a2e;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+
+    textarea:focus {
+      border-color: #4361ee;
+    }
+
+    textarea::placeholder {
+      color: #aab0cc;
+    }
+
+    .highlight-box {
+      min-height: 200px;
+      font-size: 1.25rem;
+      line-height: 1.9;
+      border: 2px solid #c5cff5;
+      border-radius: 14px;
+      padding: 16px;
+      color: #1a1a2e;
+      background: #f8f9ff;
+      word-break: break-word;
+      display: none;
+    }
+
+    .highlight-box .word {
+      display: inline;
+      border-radius: 4px;
+      padding: 1px 3px;
+      transition: background 0.1s;
+    }
+
+    .highlight-box .word.active {
+      background: #ffe066;
+      color: #1a1a2e;
+      font-weight: 700;
+      border-radius: 6px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 14px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 32px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s, background 0.2s;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-play {
+      background: #4361ee;
+      color: white;
+      flex: 1;
+      min-width: 180px;
+      justify-content: center;
+    }
+
+    .btn-play:hover {
+      background: #3451d1;
+    }
+
+    .btn-stop {
+      background: #ef233c;
+      color: white;
+      min-width: 140px;
+      justify-content: center;
+    }
+
+    .btn-stop:hover {
+      background: #c1121f;
+    }
+
+    .btn-clear {
+      background: #e9ecef;
+      color: #555;
+      min-width: 140px;
+      justify-content: center;
+    }
+
+    .btn-clear:hover {
+      background: #d0d4dd;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .speed-row label {
+      font-size: 1rem;
+      color: #555;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .speed-row .speed-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .speed-btn {
+      padding: 8px 18px;
+      border-radius: 50px;
+      border: 2px solid #c5cff5;
+      background: white;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #4361ee;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .speed-btn.active, .speed-btn:hover {
+      background: #4361ee;
+      color: white;
+      border-color: #4361ee;
+    }
+
+    .status {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 1rem;
+      color: #4361ee;
+      font-weight: 600;
+      min-height: 24px;
+      letter-spacing: 0.02em;
+    }
+
+    .status.error {
+      color: #ef233c;
+    }
+
+    .pulse {
+      display: inline-block;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.5rem; }
+      .btn { padding: 14px 22px; font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="icon">🔊</span>
+    <h1>Lector de Texto</h1>
+    <p>Pegá o escribí el texto y presioná <strong>Escuchar</strong></p>
+  </header>
+
+  <div class="card">
+    <textarea id="inputText" placeholder="Pegá aquí el texto en español..."></textarea>
+    <div class="highlight-box" id="highlightBox" aria-live="polite"></div>
+
+    <div class="controls">
+      <button class="btn btn-play" id="btnPlay" onclick="startReading()">
+        ▶ Escuchar
+      </button>
+      <button class="btn btn-stop" id="btnStop" onclick="stopReading()" disabled>
+        ■ Detener
+      </button>
+      <button class="btn btn-clear" id="btnClear" onclick="clearText()">
+        🗑 Borrar
+      </button>
+    </div>
+
+    <div class="speed-row">
+      <label>⚡ Velocidad:</label>
+      <div class="speed-btns">
+        <button class="speed-btn" data-rate="0.7" onclick="setSpeed(this)">Lenta</button>
+        <button class="speed-btn active" data-rate="1" onclick="setSpeed(this)">Normal</button>
+        <button class="speed-btn" data-rate="1.4" onclick="setSpeed(this)">Rápida</button>
+      </div>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    let rate = 1;
+    let words = [];
+    let utterance = null;
+    let reading = false;
+
+    function setSpeed(btn) {
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      rate = parseFloat(btn.dataset.rate);
+      if (reading) {
+        stopReading();
+        startReading();
+      }
+    }
+
+    function getVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      return (
+        voices.find(v => v.lang === 'es-AR') ||
+        voices.find(v => v.lang === 'es-MX') ||
+        voices.find(v => v.lang === 'es-ES') ||
+        voices.find(v => v.lang.startsWith('es')) ||
+        null
+      );
+    }
+
+    function buildHighlight(text) {
+      const box = document.getElementById('highlightBox');
+      words = text.trim().split(/\s+/);
+      box.innerHTML = words
+        .map((w, i) => `<span class="word" id="w${i}">${w}</span> `)
+        .join('');
+    }
+
+    function highlightWord(index) {
+      document.querySelectorAll('.word.active').forEach(el => el.classList.remove('active'));
+      const el = document.getElementById('w' + index);
+      if (el) {
+        el.classList.add('active');
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function startReading() {
+      const text = document.getElementById('inputText').value.trim();
+      if (!text) {
+        setStatus('Escribí o pegá un texto primero.', true);
+        return;
+      }
+
+      if (!('speechSynthesis' in window)) {
+        setStatus('Tu navegador no soporta lectura de texto. Probá con Chrome o Edge.', true);
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      buildHighlight(text);
+
+      const textarea = document.getElementById('inputText');
+      const box = document.getElementById('highlightBox');
+      textarea.style.display = 'none';
+      box.style.display = 'block';
+
+      utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'es-AR';
+      utterance.rate = rate;
+
+      const voice = getVoice();
+      if (voice) utterance.voice = voice;
+
+      utterance.onboundary = function(e) {
+        if (e.name === 'word') {
+          const charIndex = e.charIndex;
+          const before = text.substring(0, charIndex);
+          const wordIndex = before.trim().split(/\s+/).filter(Boolean).length;
+          highlightWord(wordIndex);
+        }
+      };
+
+      utterance.onstart = () => {
+        reading = true;
+        document.getElementById('btnPlay').disabled = true;
+        document.getElementById('btnStop').disabled = false;
+        setStatus('<span class="pulse">🔊</span> Leyendo...');
+      };
+
+      utterance.onend = () => {
+        reading = false;
+        document.getElementById('btnPlay').disabled = false;
+        document.getElementById('btnStop').disabled = true;
+        document.querySelectorAll('.word.active').forEach(el => el.classList.remove('active'));
+        setStatus('✅ Lectura terminada.');
+      };
+
+      utterance.onerror = (e) => {
+        reading = false;
+        document.getElementById('btnPlay').disabled = false;
+        document.getElementById('btnStop').disabled = true;
+        if (e.error !== 'interrupted') {
+          setStatus('Error al leer. Intentá de nuevo.', true);
+        }
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopReading() {
+      window.speechSynthesis.cancel();
+      reading = false;
+      document.getElementById('btnPlay').disabled = false;
+      document.getElementById('btnStop').disabled = true;
+
+      const textarea = document.getElementById('inputText');
+      const box = document.getElementById('highlightBox');
+      textarea.style.display = '';
+      box.style.display = 'none';
+
+      setStatus('');
+    }
+
+    function clearText() {
+      stopReading();
+      document.getElementById('inputText').value = '';
+      setStatus('');
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById('status');
+      el.innerHTML = msg;
+      el.className = 'status' + (isError ? ' error' : '');
+    }
+
+    // Load voices async (required by some browsers)
+    window.speechSynthesis.onvoiceschanged = () => {};
+  </script>
+</body>
+</html>
