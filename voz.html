@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hablar a Texto</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0fff4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header .icon {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: #1a2e1a;
+      font-weight: 800;
+    }
+
+    header p {
+      color: #555;
+      font-size: 1.05rem;
+      margin-top: 6px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .mic-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .mic-btn {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: none;
+      background: #2d9e5f;
+      color: white;
+      font-size: 52px;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(45,158,95,0.35);
+      transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .mic-btn:hover {
+      background: #248a50;
+    }
+
+    .mic-btn:active {
+      transform: scale(0.94);
+    }
+
+    .mic-btn.recording {
+      background: #ef233c;
+      animation: ripple 1.2s infinite;
+      box-shadow: 0 0 0 0 rgba(239,35,60,0.5);
+    }
+
+    .mic-btn:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+      animation: none;
+      box-shadow: none;
+    }
+
+    @keyframes ripple {
+      0%   { box-shadow: 0 0 0 0   rgba(239,35,60,0.5); }
+      70%  { box-shadow: 0 0 0 22px rgba(239,35,60,0);   }
+      100% { box-shadow: 0 0 0 0   rgba(239,35,60,0);   }
+    }
+
+    .mic-label {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #2d9e5f;
+    }
+
+    .mic-label.recording {
+      color: #ef233c;
+    }
+
+    .result-box {
+      min-height: 160px;
+      border: 2px solid #b2dfca;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 1.3rem;
+      line-height: 1.75;
+      color: #1a2e1a;
+      background: #f4fff8;
+      position: relative;
+      word-break: break-word;
+    }
+
+    .result-box .interim {
+      color: #888;
+      font-style: italic;
+    }
+
+    .result-box.empty::before {
+      content: 'Lo que digas aparecerá acá...';
+      color: #aac9b8;
+      font-size: 1.1rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.10);
+      user-select: none;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-copy {
+      background: #4361ee;
+      color: white;
+      flex: 1;
+      min-width: 160px;
+      justify-content: center;
+    }
+
+    .btn-copy:hover { background: #3451d1; }
+
+    .btn-clear {
+      background: #e9ecef;
+      color: #555;
+      min-width: 130px;
+      justify-content: center;
+    }
+
+    .btn-clear:hover { background: #d0d4dd; }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 1rem;
+      color: #2d9e5f;
+      font-weight: 600;
+      min-height: 24px;
+    }
+
+    .status.error { color: #ef233c; }
+
+    nav {
+      margin-top: 28px;
+      text-align: center;
+    }
+
+    nav a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #2d9e5f;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 50px;
+      border: 2px solid #b2dfca;
+      transition: background 0.15s;
+    }
+
+    nav a:hover {
+      background: #e6f9ee;
+    }
+
+    .no-support {
+      background: #fff3cd;
+      border: 2px solid #ffc107;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      font-size: 1.05rem;
+      color: #7a5c00;
+      display: none;
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.5rem; }
+      .mic-btn { width: 100px; height: 100px; font-size: 44px; }
+      .btn { padding: 12px 20px; font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="icon">🎤</span>
+    <h1>Hablar a Texto</h1>
+    <p>Apretá el botón, hablá y el texto aparece solo</p>
+  </header>
+
+  <div class="card">
+
+    <div class="no-support" id="noSupport">
+      Tu navegador no soporta reconocimiento de voz.<br>
+      <strong>Usá Google Chrome o Microsoft Edge.</strong>
+    </div>
+
+    <div id="appContent">
+      <div class="mic-area">
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Empezar a escuchar">
+          🎤
+        </button>
+        <span class="mic-label" id="micLabel">Tocá para hablar</span>
+      </div>
+
+      <div class="result-box empty" id="resultBox"></div>
+
+      <div class="controls">
+        <button class="btn btn-copy" id="btnCopy" onclick="copyText()" disabled>
+          📋 Copiar texto
+        </button>
+        <button class="btn btn-clear" id="btnClear" onclick="clearText()" disabled>
+          🗑 Borrar
+        </button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </div>
+
+  </div>
+
+  <nav>
+    <a href="index.html">🔊 Ir al Lector de Texto</a>
+  </nav>
+
+  <script>
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      document.getElementById('noSupport').style.display = 'block';
+      document.getElementById('appContent').style.display = 'none';
+    }
+
+    let recognition = null;
+    let isRecording = false;
+    let finalText = '';
+
+    function buildRecognition() {
+      const r = new SpeechRecognition();
+
+      // Probamos es-UY primero; Chrome lo acepta y mejora el acento rioplatense
+      r.lang = 'es-UY';
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+
+      r.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const transcript = e.results[i][0].transcript;
+          if (e.results[i].isFinal) {
+            finalText += transcript + ' ';
+          } else {
+            interim += transcript;
+          }
+        }
+        renderText(interim);
+      };
+
+      r.onerror = (e) => {
+        if (e.error === 'not-allowed') {
+          setStatus('Permiso de micrófono denegado. Habilitalo en el navegador.', true);
+          stopMic();
+        } else if (e.error === 'no-speech') {
+          // silencio — no pasa nada
+        } else if (e.error === 'network') {
+          setStatus('Sin conexión a internet. El reconocimiento de voz necesita internet.', true);
+          stopMic();
+        } else {
+          setStatus('Error: ' + e.error, true);
+          stopMic();
+        }
+      };
+
+      r.onend = () => {
+        // Si sigue en modo grabación, reiniciamos automáticamente (Chrome corta cada ~60s)
+        if (isRecording) {
+          try { r.start(); } catch(_) {}
+        }
+      };
+
+      return r;
+    }
+
+    function toggleMic() {
+      if (isRecording) {
+        stopMic();
+      } else {
+        startMic();
+      }
+    }
+
+    function startMic() {
+      recognition = buildRecognition();
+      try {
+        recognition.start();
+        isRecording = true;
+        document.getElementById('micBtn').classList.add('recording');
+        document.getElementById('micBtn').innerHTML = '⏹';
+        document.getElementById('micLabel').textContent = 'Escuchando... tocá para detener';
+        document.getElementById('micLabel').classList.add('recording');
+        setStatus('');
+      } catch(e) {
+        setStatus('No se pudo iniciar el micrófono.', true);
+      }
+    }
+
+    function stopMic() {
+      isRecording = false;
+      if (recognition) {
+        try { recognition.stop(); } catch(_) {}
+        recognition = null;
+      }
+      document.getElementById('micBtn').classList.remove('recording');
+      document.getElementById('micBtn').innerHTML = '🎤';
+      document.getElementById('micLabel').textContent = 'Tocá para hablar';
+      document.getElementById('micLabel').classList.remove('recording');
+      renderText('');
+      if (finalText.trim()) {
+        setStatus('✅ Listo. Podés copiar el texto.');
+      }
+    }
+
+    function renderText(interim) {
+      const box = document.getElementById('resultBox');
+      const combined = finalText + (interim ? `<span class="interim">${interim}</span>` : '');
+
+      if (combined.trim()) {
+        box.classList.remove('empty');
+        box.innerHTML = combined;
+        document.getElementById('btnCopy').disabled = false;
+        document.getElementById('btnClear').disabled = false;
+      } else {
+        box.classList.add('empty');
+        box.innerHTML = '';
+        document.getElementById('btnCopy').disabled = true;
+        document.getElementById('btnClear').disabled = true;
+      }
+    }
+
+    function copyText() {
+      const text = finalText.trim();
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        setStatus('✅ Texto copiado al portapapeles.');
+      }).catch(() => {
+        // Fallback para navegadores más viejos
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setStatus('✅ Texto copiado.');
+      });
+    }
+
+    function clearText() {
+      stopMic();
+      finalText = '';
+      renderText('');
+      setStatus('');
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status' + (isError ? ' error' : '');
+    }
+  </script>
+</body>
+</html>
